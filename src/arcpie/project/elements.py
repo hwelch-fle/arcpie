@@ -61,6 +61,7 @@ from typing import (
     Literal,
     NamedTuple,
     Never,
+    NotRequired,
     Protocol,
     Self,
     SupportsIndex,
@@ -2557,6 +2558,7 @@ class DefinitionQuery(TypedDict):
     name: str
     sql: str
     isActive: bool
+    spatialClause: NotRequired[list[dict[Literal['geometry'], Polygon]]]
 
 
 class _PropNotSupported:
