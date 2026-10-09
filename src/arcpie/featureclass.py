@@ -1829,8 +1829,13 @@ class FeatureClass[GeoType: GeometryType = Geometry, Schema: Mapping[Any, Any] =
     def current_reference(self) -> SpatialReference:
         """The CURRENT SpatialReference object for the FeatureClass (using `reference_as` will update this value)"""
         cur_ref = self.search_options.get('spatial_reference')
-        if cur_ref and not isinstance(cur_ref, SpatialReference):
+        if cur_ref is None:
+            # Default to WGS84
+            cur_ref = SpatialReference(4326)
+        elif isinstance(cur_ref, int):
             cur_ref = SpatialReference(cur_ref)
+        elif isinstance(cur_ref, str):
+            cur_ref = SpatialReference(text=cur_ref)
         return cur_ref or self.spatial_reference
 
     @property
