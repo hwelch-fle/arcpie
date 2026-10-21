@@ -6,7 +6,6 @@ import json
 import math
 import re
 from collections.abc import Callable, Iterable, Iterator, Sequence
-from dataclasses import dataclass
 from functools import reduce
 from io import BytesIO
 from pathlib import Path
@@ -836,7 +835,6 @@ class Movable[T](Protocol):
     def move(self, dx: float, dy: float, dz: float | None) -> T: ...
 
 
-@dataclass
 class Vector:
     """Simple Vector implementation that takes a start and end point (uses Spherical notation for theta and phi).\n
 
@@ -873,25 +871,21 @@ class Vector:
     """
     # __slots__ = 'head', 'tail', 'ref', 'x', 'y', 'z', 'dist', 'theta', 'phi', 'mid', 'is_null',
 
-    tail: Point | PointGeometry
-    head: Point | PointGeometry
-    ref: SpatialReference | None = None
+    def __init__(self, tail: Point | PointGeometry, head: Point | PointGeometry, ref: SpatialReference | None = None) -> None:
 
-    def __post_init__(self) -> None:
+        self.tail = tail
+        self.head = head
+        self._ref = ref
 
         if isinstance(self.tail, PointGeometry):
-            ref = self.ref or self.tail.spatialReference
+            ref = self._ref or self.tail.spatialReference
             self.tail = self.tail.projectAs(ref).centroid
-            self.ref = ref
+            self._ref = ref
 
         if isinstance(self.head, PointGeometry):
-            ref = self.ref or self.head.spatialReference
+            ref = self._ref or self.head.spatialReference
             self.head = self.head.projectAs(ref).centroid
-            self.ref = ref
-
-        if not self.ref:
-            # Default to WGS84
-            self.ref = SpatialReference(4326)
+            self._ref = ref
 
         self.is_null = (
             self.head.X == self.tail.X
@@ -925,6 +919,10 @@ class Vector:
 
         # Midpoint
         self.mid = self.translate(self.tail, self.dist / 2) if not self.is_null else self.tail
+
+    @property
+    def ref(self) -> SpatialReference:
+        return self._ref or SpatialReference(4326)
 
     @property
     def polyline(self) -> Polyline:
