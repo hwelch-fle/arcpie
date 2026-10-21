@@ -2214,7 +2214,7 @@ class MapView(Element[mpt.MapView, cim.CIMMapView, Project]):
             format = cast(mpt.ExportFormat, format)
 
         elif isinstance(format, str):
-            suffix = format[:3].lower()
+            suffix = format.replace('Format', '').lower()
             format = mp.CreateExportFormat(format)
 
         else:
@@ -2222,7 +2222,7 @@ class MapView(Element[mpt.MapView, cim.CIMMapView, Project]):
 
         with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp)
-            out = tmp / f'{self.name}.{suffix}'
+            out = tmp / f'{self.name.replace('ID:', '')}.{suffix}'
             format.filePath = str(out)
             self.elem.export(format, display_options=display)
             data = out.read_bytes()
