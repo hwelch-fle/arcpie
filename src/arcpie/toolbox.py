@@ -152,7 +152,7 @@ class Progressor[T]:
     stack: ClassVar[list[Progressor[Any]]] = []
 
     type ProgressorMode = Literal['auto', 'count', 'percent', 'bar', 'hide']
-    default_mode: ClassVar[ProgressorMode | Iterable[ProgressorMode]] = 'count'
+    default_mode: ClassVar[ProgressorMode | Iterable[ProgressorMode]] = ['bar', 'count']
 
     def __init__(
         self,
@@ -183,13 +183,23 @@ class Progressor[T]:
             self.it_len = len(self.it)
         else:
             self.it = it
-            self.it_len = length_hint or operator.length_hint(it, 1)
+            # given hint -> given __length_hint__ -> given guessable -> 1
+            self.it_len = length_hint or operator.length_hint(it) or self._guess_length(it) or 1
         self._message = self.__message = message
         self.mode = [mode] if isinstance(mode, str) else list(mode)
         if mode == 'auto':
             mode = type(self).default_mode
         self._bar_width = bar_width
         self._pos = 0
+
+    def _guess_length(self, it: Iterable[T]) -> int | None:
+        # Given a Cursor object with a reset method (SearchCursor or UpdateCursor)
+        if type(it).__name__.endswith('Cursor') and hasattr(it, 'reset'):
+            resetter = getattr(it, 'reset', None)
+            if callable(resetter):
+                length = sum(1 for _ in it)
+                resetter()
+                return length
 
     @property
     def is_root(self) -> bool:
