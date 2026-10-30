@@ -2543,6 +2543,15 @@ class AttributeRuleManager:
             return True
         return False
 
+    @contextmanager
+    def disabled(self):
+        enabled = [r['name'] for r in self if r['isEnabled']]
+        try:
+            self.disable_attribute_rule(disable_all=True)
+            yield
+        finally:
+            self.enable_attribute_rule(*[r['name'] for r in self if not r['isEnabled'] and r in enabled])
+
 
 if __name__ == '__main__':
     pass
