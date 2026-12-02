@@ -178,11 +178,10 @@ class Progressor[T]:
             attribute will cause the progress bar to set the max position to 1.
             Alternatively, setting ``length_hint`` and not setting ``lazy`` will automatically make the progressor lazy.
         """
+        self.it = it
         if not lazy and length_hint is None:
-            self.it = list(it)
-            self.it_len = len(self.it)
+            self.it_len = len(list(self.it))
         else:
-            self.it = it
             # given hint -> given __length_hint__ -> given guessable -> 1
             self.it_len = length_hint or operator.length_hint(it) or self._guess_length(it) or 1
         self._message = self.__message = message
