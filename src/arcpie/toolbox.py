@@ -180,7 +180,11 @@ class Progressor[T]:
         """
         self.it = it
         if not lazy and length_hint is None:
-            self.it_len = len(list(self.it))
+            # Only consume the iterable if it is not a list
+            # to allow modification of the underlying list if needed
+            if not hasattr(self.it, '__len__'):
+                self.it = list(self.it)
+            self.it_len = getattr(self.it, '__len__', lambda: 1)()
         else:
             # given hint -> given __length_hint__ -> given guessable -> 1
             self.it_len = length_hint or operator.length_hint(it) or self._guess_length(it) or 1
