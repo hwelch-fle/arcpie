@@ -15,9 +15,8 @@ from arcpy import (
     SpatialReference,
 )
 
-from .types import (
+from .utils import (
     OID,
-    WGS84,
     Coord,
     EdgeID,
     LineFeatures,
@@ -27,6 +26,10 @@ from .types import (
     PointFeatures,
     PointLike,
     PointSchema,
+    line_coords,
+    line_schema,
+    point_coord,
+    point_schema,
 )
 
 try:
@@ -118,42 +121,6 @@ def dfs_edges[N, E](graph: DiGraph[N, E] | Graph[N, E], source: int) -> list[lis
 
     # Sort the branches so the shortest branch is first
     return sorted(branches, key=lambda p: len(p))
-
-
-def _point_coord(geo: PointLike, ref: SpatialReference = WGS84, precision: int = 7) -> Coord:
-    if not isinstance(geo, Point | PointGeometry):
-        geo = geo['SHAPE@']
-
-    if isinstance(geo, PointGeometry):
-        if ref and geo.spatialReference != ref:
-            geo = geo.projectAs(ref or SpatialReference(WGS84))
-        pt = geo.centroid
-    else:
-        pt = geo
-    return (round(pt.X, precision), round(pt.Y, precision), round(pt.Z or 0, precision))
-
-
-def _point_schema(pt: PointLike, ref: SpatialReference = WGS84) -> PointSchema:
-    if isinstance(pt, Point):
-        pt = PointGeometry(pt, ref)
-    if isinstance(pt, PointGeometry):
-        pt = {'OID@': -1, 'SHAPE@': pt}
-    return pt
-
-
-def _line_coords(ln: LineLike, ref: SpatialReference = WGS84, precision: int = 7) -> tuple[Coord, Coord]:
-    if not isinstance(ln, Polyline):
-        ln = ln['SHAPE@']
-
-    if ref and ln.spatialReference != ref:
-        ln = ln.projectAs(ref)
-    p1 = PointGeometry(ln.firstPoint, ln.spatialReference)
-    p2 = PointGeometry(ln.lastPoint, ln.spatialReference)
-    return _point_coord(p1, ref=ref, precision=precision), _point_coord(p2, ref=ref, precision=precision)
-
-
-def _line_schema(ln: LineLike) -> LineSchema:
-    return {'OID@': -1, 'SHAPE@': ln} if isinstance(ln, Polyline) else ln
 
 
 class BaseSpatialGraph[N: PointSchema = PointSchema, E: LineSchema = LineSchema]:
@@ -303,10 +270,10 @@ class BaseSpatialGraph[N: PointSchema = PointSchema, E: LineSchema = LineSchema]
         return self.graph.edges()
 
     def _point_coord(self, point: PointLike) -> Coord:
-        return _point_coord(point, self.ref, self.precision)
+        return point_coord(point, self.ref, self.precision)
 
     def _line_coords(self, line: LineLike) -> tuple[Coord, Coord]:
-        return _line_coords(line, self.ref, self.precision)
+        return line_coords(line, self.ref, self.precision)
 
     def clear(self) -> None:
         """Clear all nodes and edges from the graph."""
@@ -328,7 +295,7 @@ class BaseSpatialGraph[N: PointSchema = PointSchema, E: LineSchema = LineSchema]
         r_node_cache = self._r_node_cache
         node_collisions = self._node_collisions
         node_map = self._node_map
-        node = _point_schema(point)
+        node = point_schema(point)
         if node['OID@'] == -1:
             self._pseudo_index += 1
             node['OID@'] = -self._pseudo_index
@@ -357,7 +324,7 @@ class BaseSpatialGraph[N: PointSchema = PointSchema, E: LineSchema = LineSchema]
         node_cache = self._node_cache
         r_node_cache = self._r_node_cache
         edge_map = self._edge_map
-        edge = _line_schema(line)
+        edge = line_schema(line)
         fr_coord, to_coord = self._line_coords(edge)
 
         for coord in (fr_coord, to_coord):
