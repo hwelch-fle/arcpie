@@ -535,7 +535,7 @@ class BaseSpatialGraph[N: PointSchema = PointSchema, E: LineSchema = LineSchema]
             node_attrs: A function that takes a Node and returns an option dictionary.
             edge_attrs: A function that takes an Edge and returns an option dictionary.
             as_dict: Return the raw dictionary before json serialization
-            **kwargs: Passthrough kwargs to json.dump/s
+            **kwargs: Passthrough kwargs to `json.dump(s)`
         """
         if node_attrs is None:
             node_attrs = lambda n: {}  # noqa: E731
@@ -570,32 +570,44 @@ class BaseSpatialGraph[N: PointSchema = PointSchema, E: LineSchema = LineSchema]
         node_attr: Callable[[N | None], dict[str, str]] | None = None,
         edge_attr: Callable[[E], dict[str, str]] | None = None,
         graph_attr: Callable[[Self], dict[str, str]] | None = None,
-        graph_name: str | None = None,
     ) -> str:
+        """A simplified graphviz dot generator that doesn't perform attribute escaping.
+
+        Args:
+            node_attr: A callable that takes a Node and returns an attribute dictionary
+            edge_attr: A callable that takes an Edge and returns an attribute dictionary
+            graph_attr: A callable that takes a SpatialGraph and returns an attribute dictionary
+
+        Returns:
+            A string representation of the dotfile.
+
+        Note:
+            The function will directly place all attributes into the attribute list as is. Any formatting
+            needs to be done in the attribute callable.
+                e.g. `{'label': 'area'} -> {'label': '"area"'}`
+            see [Graphviz docs](https://graphviz.org/doc/info/attrs.html) for more info.
+        """
         node_link = self.to_json(
             node_attrs=node_attr,
             edge_attrs=edge_attr,
             graph_attrs=graph_attr,
             as_dict=True
         )
+        end = ';\n'
         edge_style = '->' if node_link['directed'] else '--'
-        node_name = getattr(self.node_features, 'name', 'NO-NODES')
-        edge_name = self.edge_features.name
-        graph_name = f'{graph_name or f'{edge_name} <-> {node_name}'}'
-        dot_string = f'graph "{graph_name}"'
-        dot_string += '{\n'
+        dot_string = 'graph {\n'
         for k, v in node_link['graph']:
             dot_string += f'\t{k}={v};\n'
         for node in node_link['nodes']:
             dot_string += f'\t{node['id']}'
             if opts := ', '.join(f'{k}={v}' for k, v in node.items() if k != 'id'):
                 dot_string += f' [{opts}]'
-            dot_string += ';\n'
+            dot_string += end
         for edge in node_link['edges']:
             dot_string += f'\t{edge['source']} {edge_style} {edge['target']}'
             if opts := ', '.join(f'{k}={v}' for k, v in edge.items() if k not in ['source', 'target']):
                 dot_string += f'[{opts}]'
-            dot_string += ';\n'
+            dot_string += end
         dot_string += '}'
         return dot_string
 

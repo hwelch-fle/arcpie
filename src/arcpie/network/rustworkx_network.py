@@ -1,3 +1,4 @@
+import json
 from collections.abc import Callable, Iterable
 from itertools import pairwise
 from pathlib import Path
@@ -6,6 +7,7 @@ from typing import (
     Literal,
     Self,
     cast,
+    overload,
 )
 
 from arcpy import (
@@ -23,6 +25,7 @@ from .utils import (
     LineLike,
     LineSchema,
     NodeID,
+    NodeLink,
     PointFeatures,
     PointLike,
     PointSchema,
@@ -518,13 +521,44 @@ class BaseSpatialGraph[N: PointSchema = PointSchema, E: LineSchema = LineSchema]
         """
         return dfs_edges(self.graph, self._node_cache[self._point_coord(source)])
 
+    @overload
+    def to_json(self,
+        *,
+        path: Literal[None] = None,
+        graph_attrs: Callable[[Self], dict[str, str]] | None = ...,
+        node_attrs: Callable[[N], dict[str, str]] | None = ...,
+        edge_attrs: Callable[[E], dict[str, str]] | None = ...,
+        as_dict: Literal[False] = False,
+        **kwargs: Any,
+    ) -> str: ...
+    @overload
+    def to_json(self,
+        *,
+        path: Path | str,
+        graph_attrs: Callable[[Self], dict[str, str]] | None = ...,
+        node_attrs: Callable[[N], dict[str, str]] | None = ...,
+        edge_attrs: Callable[[E], dict[str, str]] | None = ...,
+        as_dict: Literal[False] = False,
+        **kwargs: Any,
+    ) -> Path: ...
+    @overload
+    def to_json(self,
+        *,
+        path: None = None,
+        graph_attrs: Callable[[Self], dict[str, str]] | None = ...,
+        node_attrs: Callable[[N], dict[str, str]] | None = ...,
+        edge_attrs: Callable[[E], dict[str, str]] | None = ...,
+        as_dict: Literal[True] = True,
+    ) -> NodeLink: ...
     def to_json(self,
         *,
         path: Path | str | None = None,
         graph_attrs: Callable[[Any], dict[str, str]] | None = None,
         node_attrs: Callable[[N], dict[str, str]] | None = None,
         edge_attrs: Callable[[E], dict[str, str]] | None = None,
-    ) -> Path | str:
+        as_dict: bool = False,
+        **kwargs: Any,
+    ) -> Path | str | NodeLink:
         """Export the graph to a Node Link json format.
 
         Args:
@@ -532,6 +566,7 @@ class BaseSpatialGraph[N: PointSchema = PointSchema, E: LineSchema = LineSchema]
             graph_attrs: A function that takes the `graph.attrs` object and returns an option dictionary.
             node_attrs: A function that takes a Node and returns an option dictionary.
             edge_attrs: A function that takes an Edge and returns an option dictionary.
+            **kwargs: Passthrough kwargs to `json.dump(s)`
         """
         res = node_link_json(
             self.graph,
@@ -540,7 +575,12 @@ class BaseSpatialGraph[N: PointSchema = PointSchema, E: LineSchema = LineSchema]
             node_attrs=node_attrs,
             edge_attrs=edge_attrs
         )
-        return res or path or ''
+        if path:
+            return path
+        res = json.loads(res or '{}')
+        if as_dict:
+            return res
+        return json.dumps(res, **kwargs)
 
     def to_dot(self,
         *,
