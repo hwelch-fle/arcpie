@@ -645,6 +645,9 @@ class SpatialGraph[N: PointSchema = PointSchema, E: LineSchema = LineSchema](Bas
         assert digraph is None
         return digraph
 
+    def adj(self, source: PointLike, direction: None = None) -> list[N]:  # type: ignore (direction is not applicable)
+        return super().adj(source=source, direction=direction)
+
     def to_directed(self, *, lazy: bool = False) -> SpatialDiGraph[N, E]:
         """Convert the SpatialGraph to a SpatialDiGraph.
 
@@ -691,6 +694,9 @@ class SpatialDiGraph[N: PointSchema = PointSchema, E: LineSchema = LineSchema](B
         digraph = super().pydigraph
         assert digraph is not None
         return digraph
+
+    def adj(self, source: PointLike, direction: Literal['inbound', 'outbound'] | None = None) -> list[N]:
+        return super().adj(source=source, direction=direction)
 
     def to_undirected(self, *, lazy: bool = False) -> SpatialGraph[N, E]:
         """Convert the SpatialDiGraph to a SpatialGraph.
