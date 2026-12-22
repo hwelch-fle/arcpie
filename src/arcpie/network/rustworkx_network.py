@@ -396,9 +396,8 @@ class BaseSpatialGraph[N: PointSchema = PointSchema, E: LineSchema = LineSchema]
             return {}
         graph = self.graph
         p_map = single_source_all_shortest_paths(graph, src_node, weight_fn=weight_fn, default_weight=default_weight)
-        node_map = self._node_map
         return {
-            node_map[node_id]: [
+            node_id: [
                 graph.get_edge_data(*edge_id)
                 for path in paths
                 for edge_id in pairwise(path)

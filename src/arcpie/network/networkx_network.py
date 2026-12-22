@@ -365,15 +365,13 @@ class BaseSpatialGraph[N: PointSchema = PointSchema, E: LineSchema = LineSchema]
         if src_node is None:
             return {}
         graph = self.graph
-
         p_map = dict(single_source_all_shortest_paths(
             graph,  # type: ignore (graphs are pinned to dict[str, Any])
             src_node,
             weight=self._wrap_weight_fn(weight_fn, default_weight),
         ))
-        node_map = self._node_map
         return {
-            node_map[node_id]: [
+            node_id: [
                 graph.get_edge_data(*edge_id)
                 for path in paths
                 for edge_id in pairwise(path)
