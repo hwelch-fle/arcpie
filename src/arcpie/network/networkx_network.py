@@ -32,6 +32,7 @@ try:
     from networkx import (
         DiGraph,
         Graph,
+        NetworkXNoPath,
         all_shortest_paths,
         dfs_edges as _dfs_edges,  # Shadowed to iterate branches from source
         single_source_all_shortest_paths,
