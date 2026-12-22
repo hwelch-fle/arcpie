@@ -339,9 +339,11 @@ class BaseSpatialGraph[N: PointSchema = PointSchema, E: LineSchema = LineSchema]
             to_node,
             weight=self._wrap_weight_fn(weight_fn, default_weight),
         )
-        es = next(es, list[int]())
-        print(es)
-        path = [e for e in self.edges if self._edge_map.get(e['OID@']) in set(es)]
+        try:
+            es = next(es, list[int]())
+        except NetworkXNoPath:
+            return []
+        path = [self._graph.edges[edge] for edge in pairwise(es)]
         return path
 
     def single_source(self, source: PointLike,
