@@ -1,4 +1,4 @@
-"""SpatialGraph implementations using `networkx` library (IN DEVELOPMENT)"""
+"""SpatialGraph implementations using `networkx` library"""
 
 from __future__ import annotations
 
@@ -659,6 +659,24 @@ class SpatialGraph[N: PointSchema = PointSchema, E: LineSchema = LineSchema](Bas
         assert digraph is None
         return digraph
 
+    def to_directed(self, *, lazy: bool = False) -> SpatialDiGraph[N, E]:
+        """Convert the SpatialGraph to a SpatialDiGraph.
+
+        Args:
+            lazy: If set, the SpatialGraph will delay hydration until `.load()` is called
+
+        Returns:
+            A SpatialDiGraph targeting the same features as this graph
+        """
+        graph = SpatialDiGraph(
+            edges=self.edge_features,
+            nodes=self.node_features,
+            precision=self.precision,
+            lazy=lazy,
+        )
+        graph._ref = self.ref
+        return graph
+
 
 class SpatialDiGraph[N: PointSchema = PointSchema, E: LineSchema = LineSchema](BaseSpatialGraph[N, E]):
     """Directed Spatial Graph"""
@@ -687,3 +705,21 @@ class SpatialDiGraph[N: PointSchema = PointSchema, E: LineSchema = LineSchema](B
         digraph = super().pydigraph
         assert digraph is not None
         return digraph
+
+    def to_undirected(self, *, lazy: bool = False) -> SpatialGraph[N, E]:
+        """Convert the SpatialDiGraph to a SpatialGraph.
+
+        Args:
+            lazy: If set, the SpatialDiGraph will delay hydration until `.load()` is called
+
+        Returns:
+            A SpatialGraph targeting the same features as this graph
+        """
+        graph = SpatialGraph(
+            edges=self.edge_features,
+            nodes=self.node_features,
+            precision=self.precision,
+            lazy=lazy,
+        )
+        graph._ref = self.ref
+        return graph
