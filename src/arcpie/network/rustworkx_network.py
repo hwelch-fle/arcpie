@@ -373,7 +373,7 @@ class BaseSpatialGraph[N: PointSchema = PointSchema, E: LineSchema = LineSchema]
         graph = self.graph
         es = all_shortest_paths(graph, fr_node, to_node, weight_fn=weight_fn, default_weight=default_weight)
         es = es[0] if es else []
-        path = [e for e in self.edges if self._edge_map.get(e['OID@']) in set(es)]
+        path = [self.graph.get_edge_data(*edge) for edge in pairwise(es)]
         return path
 
     def single_source(self, source: PointLike,
