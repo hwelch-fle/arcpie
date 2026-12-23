@@ -80,7 +80,7 @@ class BaseSpatialGraph[N: PointSchema = PointSchema, E: LineSchema = LineSchema]
         edges: LineFeatures[E],
         nodes: PointFeatures[N] | None = None,
         directed: bool = False,
-        precision: int = 7,
+        precision: int | None = None,
         lazy: bool = False,
     ) -> None:
         """
@@ -93,7 +93,7 @@ class BaseSpatialGraph[N: PointSchema = PointSchema, E: LineSchema = LineSchema]
         self._edge_features = edges.copy()
         self._edge_feats_name: str | None = None
         self._node_feats_name: str | None = None
-        self.precision = precision
+        self.precision = precision if precision is not None else self._guess_precision()
         self._pseudo_index = 0
         if TYPE_CHECKING:
             self._graph = DiGraph[int, N, E]() if directed else Graph[int, N, E]()
@@ -110,6 +110,56 @@ class BaseSpatialGraph[N: PointSchema = PointSchema, E: LineSchema = LineSchema]
         self._loaded = False
         if not lazy:
             self.load()
+
+    def _guess_precision(self, base_precision: int = 7) -> int:
+        """Guess the coordinate precision needed to preserve the edges of the graph.
+
+        Note:
+            The minimum guessed precision is 0, if you want to truncate integers you need to
+            explicitly pass a negative precision.
+
+        Returns:
+            A positive (or 0) rounding integer depending on the maximum number of shared numbers
+            in the decimal part of the X and Y coordinates of the shortest edge feature
+        """
+        # Get smallest edge
+        try:
+            smallest_edge = min(
+                (
+                    # We need to filter out any circular edges since they
+                    # will have the exact same start and end point and SHOULD
+                    # be considered the same node.
+                    s for s in self.edge_features.shapes
+                    if PointGeometry(s.firstPoint).disjoint(PointGeometry(s.lastPoint))
+                ),
+                key=lambda e: e.length
+            )
+        except Exception:
+            # If the edges are empty, min will see an empty iterable and raise
+            # return the base precision of 7 decimal places in this case
+            return base_precision
+
+        # Generalize the edge to be 2 points
+        smallest_edge = smallest_edge.generalize(smallest_edge.length)
+        fp = smallest_edge.firstPoint
+        lp = smallest_edge.lastPoint
+        coords = (str(fp.X), str(lp.X)), (str(fp.Y), str(lp.Y))
+        guessed_precisions = list[int]()
+
+        # Check for differences in coordstrings (only checking decimal places)
+        for coord1, coord2 in coords:
+            print(coord1, coord2)
+            guessed_precision = 0
+            coord1 = coord1.split('.')[-1]
+            coord2 = coord2.split('.')[-1]
+            for c1, c2 in zip(coord1, coord2, strict=False):
+                print(c1, c2)
+                if c1 == c2:
+                    guessed_precision += 1
+                else:
+                    guessed_precisions.append(guessed_precision)
+                    break
+        return max(guessed_precisions or [base_precision])
 
     def __repr__(self) -> str:
         if self._edge_feats_name is None:
@@ -638,7 +688,7 @@ class SpatialGraph[N: PointSchema = PointSchema, E: LineSchema = LineSchema](Bas
         self,
         edges: LineFeatures[E],
         nodes: PointFeatures[N] | None = None,
-        precision: int = 7,
+        precision: int | None = None,
         lazy: bool = False,
     ) -> None:
         super().__init__(edges, nodes, False, precision, lazy)
@@ -685,7 +735,7 @@ class SpatialDiGraph[N: PointSchema = PointSchema, E: LineSchema = LineSchema](B
         self,
         edges: LineFeatures[E],
         nodes: PointFeatures[N] | None = None,
-        precision: int = 7,
+        precision: int | None = None,
         lazy: bool = False,
     ) -> None:
         super().__init__(edges, nodes, True, precision, lazy)
